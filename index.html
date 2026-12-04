@@ -70,8 +70,11 @@ nav.steps { display: flex; gap: 10px; align-items: center; justify-content: flex
 .pop { position: absolute; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px; max-width: 360px; padding: 6px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 .pop[hidden] { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .pop button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 8px; }
 .pop kbd { font-size: 11px; color: var(--muted); }
+.pop .pc { flex-basis: 100%; margin-top: 2px; }
+.pop .pc textarea { min-height: 48px; font-size: 13px; }
 .center { text-align: center; padding: 40px 16px; }
 .intro { max-width: 760px; margin: 0 auto; }
 .intro h2 { margin: 0 0 8px; font-size: 20px; }
@@ -218,7 +221,7 @@ function render() {
     h("div", { class: "answer" }, h("b", {}, "Correct answer: "), String(item.answer))));
 
   app.append(h("div", { class: "card howto" },
-    "Both explanations reach the correct answer. Read both. To mark a part, select its text and pick a tag. Click a highlight to find its comment box.",
+    "Both explanations reach the correct answer. Read both. To mark a part, select its text, write a comment if you want, and pick a tag. Click a highlight to change its tag or comment.",
     h("div", { class: "legend" }, TAGS.map((t, i) =>
       h("span", { class: "chip" }, h("span", { class: "sw", style: `background:${t.color}` }), `${i + 1} ${t.label}`)))));
 
@@ -268,7 +271,7 @@ function renderIntro() {
     h("ol", {},
       h("li", {}, "Read the problem and both explanations."),
       h("li", {}, h("b", {}, "Overall rating. "), "Select which explanation is easier for this reader to understand. Think about these questions: Can the reader follow each step? Can the reader see why each step is necessary? Can the reader check the numbers? Do not prefer an explanation only because it is longer or more formal. If the two are approximately equally easy, select \u201cAbout the same\u201d."),
-      h("li", {}, h("b", {}, "Highlights (optional, but they help us). "), "Select text with the mouse, then click a tag or press its number key. Click a highlight to change its tag, to write a comment on it, or to remove it."),
+      h("li", {}, h("b", {}, "Highlights (optional, but they help us). "), "Select text with the mouse. A box opens. If you want, write a comment on that part in the box. Then click a tag, or press its number key when you are not typing. Click a highlight to change its tag or comment, or to remove it."),
       h("li", {}, h("b", {}, "Comments (optional). "), "Write a comment on a full explanation, or give a reason for your rating.")),
     h("h3", {}, "Tags"),
     h("ul", { class: "tags" }, TAGS.map((t, i) => h("li", {},
@@ -362,8 +365,9 @@ function onSelect() {
       removeBtn(hit, hit.length > 1 ? "Remove these highlights" : "Remove highlight")]);
     return;
   }
-  pending = { side, start: s, end: e };
-  showPop(range.getBoundingClientRect(), TAGS.map((t, i) => tagBtn(t, String(i + 1), () => addSpan(t.id))));
+  pending = { side, start: s, end: e, comment: "" };
+  showPop(range.getBoundingClientRect(), [...TAGS.map((t, i) => tagBtn(t, String(i + 1), () => addSpan(t.id))),
+    popComment("", v => { if (pending) pending.comment = v; }, "Comment on this part (optional). Then pick a tag.")]);
 }
 const keep = e => e.preventDefault();  // keep the text selection while clicking popup buttons
 function tagBtn(t, key, onclick, current) {
@@ -373,14 +377,23 @@ function tagBtn(t, key, onclick, current) {
 function removeBtn(ids, label) {
   return h("button", { onmousedown: keep, onclick: () => removeSpans(ids) }, label, h("kbd", {}, "Del"));
 }
+// Comment box at the bottom of the popup. It takes focus on click, so it does not use `keep`.
+function popComment(value, oninput, placeholder) {
+  return h("label", { class: "pc" }, h("span", { class: "sr" }, "Comment"),
+    h("textarea", { placeholder, oninput: e => oninput(e.target.value) }, value));
+}
 function openSpanPop(id, el) {
   const s = annFor(batch.items[state.idx]).spans.find(x => x.id === id);
   if (!s) return;
   pending = { remove: [id] };
   showPop(el.getBoundingClientRect(), [
     removeBtn([id], "Remove highlight"),
-    h("button", { onmousedown: keep, onclick: () => { hidePop(); flash(id); } }, "Comment"),
-    ...TAGS.map(t => tagBtn(t, "", () => { s.tag = t.id; save(); render(); }, t.id === s.tag))]);
+    ...TAGS.map(t => tagBtn(t, "", () => { s.tag = t.id; save(); render(); }, t.id === s.tag)),
+    popComment(s.comment, v => {
+      s.comment = v; save();
+      const row = document.querySelector(`li[data-span="${id}"] input[type=text]`);
+      if (row) row.value = v;
+    }, "Comment on this part (optional)")]);
 }
 function removeSpans(ids) {
   const ann = annFor(batch.items[state.idx]);
@@ -399,7 +412,7 @@ function hidePop() { const pop = $("#pop"); if (pop) pop.hidden = true; pending 
 function addSpan(tag) {
   if (!pending || pending.remove) return;
   const item = batch.items[state.idx], ann = annFor(item);
-  const sp = { id: state.next_span++, ...pending, tag, text: item[pending.side].text.slice(pending.start, pending.end), comment: "" };
+  const sp = { id: state.next_span++, side: pending.side, start: pending.start, end: pending.end, tag, text: item[pending.side].text.slice(pending.start, pending.end), comment: (pending.comment || "").trim() };
   ann.spans.push(sp);
   getSelection().removeAllRanges();
   save(); render(); flash(sp.id);
@@ -415,6 +428,7 @@ document.addEventListener("keydown", e => {
   if (pending?.remove && (e.key === "Delete" || e.key === "Backspace") && !e.target.closest?.("input,textarea,select")) {
     e.preventDefault(); return removeSpans(pending.remove);
   }
+  if (e.target.closest?.("input,textarea,select")) return;  // typing a comment: number keys are text
   const t = TAGS[Number(e.key) - 1];
   if (t && pending) { e.preventDefault(); addSpan(t.id); }
 });
