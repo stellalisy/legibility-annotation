@@ -73,6 +73,14 @@ nav.steps { display: flex; gap: 10px; align-items: center; justify-content: flex
 .pop button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 8px; }
 .pop kbd { font-size: 11px; color: var(--muted); }
 .center { text-align: center; padding: 40px 16px; }
+.intro { max-width: 760px; margin: 0 auto; }
+.intro h2 { margin: 0 0 8px; font-size: 20px; }
+.intro h3 { margin: 18px 0 6px; font-size: 15px; }
+.intro ol, .intro ul { padding-left: 22px; margin: 6px 0; }
+.intro li { margin: 4px 0; }
+.intro .tags { list-style: none; padding: 0; }
+.intro .tags li { display: flex; gap: 8px; align-items: baseline; }
+.intro .start { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -80,6 +88,7 @@ nav.steps { display: flex; gap: 10px; align-items: center; justify-content: flex
   <h1>Which explanation is easier to understand?</h1>
   <label>Annotator ID <input id="annotator" autocomplete="off"></label>
   <span id="progress" class="howto"></span>
+  <button id="help">Instructions</button>
   <button id="export">Download annotations</button>
 </header>
 <main id="app"></main>
@@ -196,6 +205,7 @@ function render() {
   const app = $("#app"); app.replaceChildren();
   const n = batch.items.length;
   $("#progress").textContent = state.idx < n ? `Item ${state.idx + 1} of ${n}` : `End of batch (${n} items)`;
+  if (!state.intro_done) return renderIntro();
   if (state.idx >= n) return renderDone();
   const item = batch.items[state.idx], ann = annFor(item);
   itemStart = performance.now();
@@ -235,6 +245,51 @@ function render() {
     h("button", { disabled: state.idx === 0, onclick: () => go(-1) }, "Back"),
     h("button", { class: "primary", onclick: () => go(1) }, state.idx === n - 1 ? "Finish" : "Next")));
 }
+
+const TAG_HELP = {
+  confusing: "Hard to follow, or you had to read it again.",
+  clear: "Makes a step easy to understand.",
+  missing: "A step, or the reason for a step, is not stated. Highlight the place where it is missing.",
+  jargon: "Words or symbols that this reader may not know.",
+  unneeded: "Does not help this reader, for example a repetition.",
+};
+
+function renderIntro() {
+  const n = batch.items.length, begun = batch.items.some(it => status(it));
+  const msg = h("span", { class: "msg", role: "status" });
+  const id = h("input", { value: state.annotator, autocomplete: "off", "aria-label": "Annotator ID",
+    oninput: e => { state.annotator = e.target.value.trim(); $("#annotator").value = state.annotator; msg.textContent = ""; save(); } });
+  $("#progress").textContent = `${n} items`;
+  $("#app").append(h("div", { class: "card intro" },
+    h("h2", {}, "Instructions"),
+    h("p", {}, "We study what makes an explanation of a math solution easy to understand. Each item shows a math word problem, its correct answer and two explanations of the solution. Both explanations reach the correct answer. They differ in how they explain the solution."),
+    h("p", {}, h("b", {}, "The reader: "), "a general adult who knows everyday arithmetic and some high-school math, but who is not a math specialist. Judge the explanations for this reader, not for yourself."),
+    h("h3", {}, `For each of the ${n} items`),
+    h("ol", {},
+      h("li", {}, "Read the problem and both explanations."),
+      h("li", {}, h("b", {}, "Overall rating. "), "Select which explanation is easier for this reader to understand. Think about these questions: Can the reader follow each step? Can the reader see why each step is necessary? Can the reader check the numbers? Do not prefer an explanation only because it is longer or more formal. If the two are approximately equally easy, select \u201cAbout the same\u201d."),
+      h("li", {}, h("b", {}, "Highlights (optional, but they help us). "), "Select text with the mouse, then click a tag or press its number key. Click a highlight to change its tag, to write a comment on it, or to remove it."),
+      h("li", {}, h("b", {}, "Comments (optional). "), "Write a comment on a full explanation, or give a reason for your rating.")),
+    h("h3", {}, "Tags"),
+    h("ul", { class: "tags" }, TAGS.map((t, i) => h("li", {},
+      h("span", { class: "sw", style: `background:${t.color}` }), h("span", {}, h("b", {}, `${i + 1} ${t.label}: `), TAG_HELP[t.id])))),
+    h("h3", {}, "Moving between items"),
+    h("p", {}, "You can go to any item at any time with \u201cBack\u201d, \u201cNext\u201d or the numbered buttons above each item. No field is required before you move on. A filled button shows a rated item. A dashed button shows an item that you started but did not rate. Click \u201cInstructions\u201d at the top to see this page again."),
+    h("h3", {}, "Saving and sending your work"),
+    h("p", {}, "Your browser saves your work on this device. To continue later, open the same link in the same browser. When you finish, click \u201cDownload annotations\u201d and send the file to us. If you clear your browser data before you send the file, your work is lost."),
+    h("div", { class: "start" },
+      h("label", {}, "Your annotator ID ", id),
+      h("button", { class: "primary", onclick: () => {
+        if (!state.annotator) { msg.textContent = "Please enter your annotator ID first."; id.focus(); return; }
+        state.intro_done = true; save(); render(); window.scrollTo(0, 0);
+      } }, begun ? "Continue" : "Start"), msg)));
+}
+$("#help").addEventListener("click", () => {
+  if (!state) return;
+  const item = batch.items[state.idx];
+  if (item && state.intro_done) annFor(item).ms += Math.round(performance.now() - itemStart);
+  state.intro_done = false; save(); render(); window.scrollTo(0, 0);
+});
 
 // Annotators can move freely between items; nothing is required before moving on.
 function status(it) {
