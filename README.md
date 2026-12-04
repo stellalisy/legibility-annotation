@@ -6,7 +6,7 @@ A static page to compare two explanations of the same solved math problem. For e
 - highlights text and gives each highlight a tag: Confusing, Clear / helpful, Missing step or reason, Jargon / notation, or Unnecessary;
 - writes comments on a highlight or on a full explanation.
 
-The browser keeps the progress. The button "Download annotations" makes a JSON file, and the annotator sends it to us. The page has no server.
+The annotator can move to any item at any time, with Back / Next or the numbered item buttons. No field is required before moving on. The item buttons show which items are rated and which are started. The browser keeps the progress. The button "Download annotations" makes a JSON file, and the annotator sends it to us. The page has no server.
 
 Open the page: https://stellalisy.github.io/legibility-annotation/
 

@@ -53,6 +53,12 @@ mark.hl.flash { outline: 2px solid var(--accent); }
 .spans input[type=text] { width: 100%; }
 .spans button { padding: 2px 8px; font-size: 13px; }
 .whole { margin-top: 10px; }
+.jump { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.jump button { min-width: 34px; padding: 3px 6px; font-size: 13px; }
+.jump button.started { border-style: dashed; border-color: var(--accent); }
+.jump button.rated { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.jump button.cur { outline: 2px solid var(--text); outline-offset: 1px; }
+.jump .key { font-size: 12px; color: var(--muted); margin-left: 8px; }
 .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
 @media (max-width: 640px) { .scale { grid-template-columns: 1fr; } }
 .scale label { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; font-size: 14px; }
@@ -189,10 +195,12 @@ function render() {
   hidePop();
   const app = $("#app"); app.replaceChildren();
   const n = batch.items.length;
-  $("#progress").textContent = state.idx < n ? `Item ${state.idx + 1} of ${n}` : `${n} of ${n} done`;
+  $("#progress").textContent = state.idx < n ? `Item ${state.idx + 1} of ${n}` : `End of batch (${n} items)`;
   if (state.idx >= n) return renderDone();
   const item = batch.items[state.idx], ann = annFor(item);
   itemStart = performance.now();
+
+  app.append(h("div", { class: "card" }, jumpBar()));
 
   app.append(h("div", { class: "card" },
     h("div", { class: "label" }, "Problem"),
@@ -225,25 +233,46 @@ function render() {
 
   app.append(h("nav", { class: "steps" }, msg,
     h("button", { disabled: state.idx === 0, onclick: () => go(-1) }, "Back"),
-    h("button", { class: "primary", onclick: () => {
-      if (ann.rating == null) { msg.textContent = "Please choose an overall rating first."; return; }
-      go(1);
-    } }, state.idx === n - 1 ? "Finish" : "Next")));
+    h("button", { class: "primary", onclick: () => go(1) }, state.idx === n - 1 ? "Finish" : "Next")));
 }
 
-function go(d) {
+// Annotators can move freely between items; nothing is required before moving on.
+function status(it) {
+  const a = state.ann[it.pair_id];
+  if (!a) return "";
+  if (a.rating != null) return "rated";
+  return a.spans.length || a.comment.A || a.comment.B || a.comment.overall ? "started" : "";
+}
+
+function jumpBar() {
+  return h("nav", { class: "jump", "aria-label": "Items" },
+    batch.items.map((it, i) => {
+      const st = status(it);
+      return h("button", { class: [st, i === state.idx ? "cur" : ""].join(" ").trim(),
+        title: `Item ${i + 1}: ${st === "rated" ? "rated" : st === "started" ? "started, no rating" : "not started"}`,
+        "aria-current": i === state.idx ? "step" : null, onclick: () => goTo(i) }, String(i + 1));
+    }),
+    h("span", { class: "key" }, "Filled = rated · dashed = started"));
+}
+
+function goTo(i) {
   const item = batch.items[state.idx];
   if (item) annFor(item).ms += Math.round(performance.now() - itemStart);
-  state.idx = Math.max(0, Math.min(batch.items.length, state.idx + d));
+  state.idx = Math.max(0, Math.min(batch.items.length, i));
   save(); render(); window.scrollTo(0, 0);
 }
+const go = d => goTo(state.idx + d);
 
 function renderDone() {
+  const n = batch.items.length, open = batch.items.map((it, i) => [it, i]).filter(([it]) => status(it) !== "rated");
   $("#app").append(h("div", { class: "card center" },
-    h("h2", {}, "All items are done. Thank you!"),
-    h("p", {}, "Download your annotations and send the file back."),
+    h("h2", {}, open.length ? `You rated ${n - open.length} of ${n} items.` : "All items are rated. Thank you!"),
+    open.length ? h("p", {}, "Items without a rating: ", open.map(([, i]) =>
+      h("button", { style: "margin:2px", onclick: () => goTo(i) }, String(i + 1)))) : null,
+    h("p", {}, "You can download your annotations at any time, also before you finish. Send the file back to us."),
     h("p", {}, h("button", { class: "primary", onclick: exportAll }, "Download annotations"), " ",
-      h("button", { onclick: () => go(-1) }, "Back to the last item"))));
+      h("button", { onclick: () => go(-1) }, "Back to the last item"))),
+    h("div", { class: "card" }, jumpBar()));
 }
 
 function flash(id) {
