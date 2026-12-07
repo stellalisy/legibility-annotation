@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Explanation Annotation</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="if (batch) render()"></script>
 <style>
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --border: #dcdcd8;
@@ -45,6 +47,8 @@ button:disabled { opacity: .5; cursor: default; }
   font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; }
 mark.hl { color: inherit; border-radius: 2px; cursor: pointer; padding: 1px 0; }
 mark.hl.flash { outline: 2px solid var(--accent); }
+.math-seg.display { display: block; margin: 6px 0; overflow-x: auto; }
+mark.hl .math-seg.display { display: inline-block; max-width: 100%; }
 .spans { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
 .spans li { border: 1px solid var(--border); border-left-width: 5px; border-radius: 6px; padding: 6px 8px; }
 .spans li.flash { outline: 2px solid var(--accent); }
@@ -179,16 +183,78 @@ function showLoader(note) {
 })();
 
 // ---------- rendering ----------
-function textWithMarks(text, spans) {
-  const frag = [], sorted = [...spans].sort((a, b) => a.start - b.start);
-  let pos = 0;
-  for (const s of sorted) {
-    if (s.start > pos) frag.push(text.slice(pos, s.start));
-    frag.push(h("mark", { class: "hl", "data-span": s.id, style: `background:${tagById[s.tag].color}`,
-      title: tagById[s.tag].label + (s.comment ? ": " + s.comment : ""), onclick: e => openSpanPop(s.id, e.currentTarget) }, text.slice(s.start, s.end)));
-    pos = s.end;
+function parseLatexSegments(text) {
+  const segs = [];
+  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(?!\$)((?:\\.|[^$\\])+?)(?<!\\)\$/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) segs.push({ type: "text", start: last, end: m.index, raw: text.slice(last, m.index) });
+    const display = m[1] != null || m[2] != null;
+    const tex = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
+    segs.push({ type: "math", display, tex, start: m.index, end: re.lastIndex, raw: m[0] });
+    last = re.lastIndex;
   }
-  frag.push(text.slice(pos));
+  if (last < text.length) segs.push({ type: "text", start: last, end: text.length, raw: text.slice(last) });
+  return segs;
+}
+
+function renderMathNode(seg) {
+  const el = h("span", { class: "math-seg" + (seg.display ? " display" : ""), "data-start": seg.start, "data-end": seg.end });
+  if (window.katex) {
+    try {
+      el.innerHTML = window.katex.renderToString(seg.tex, { displayMode: seg.display, throwOnError: false });
+      return el;
+    } catch (e) {}
+  }
+  el.textContent = seg.raw;
+  return el;
+}
+
+function renderLatexInline(text) {
+  const frag = document.createDocumentFragment();
+  for (const seg of parseLatexSegments(text)) {
+    frag.append(seg.type === "math" ? renderMathNode(seg) : document.createTextNode(seg.raw));
+  }
+  return frag;
+}
+
+function renderAnswerText(ans) {
+  const s = String(ans ?? "");
+  if (!s) return "";
+  if (/\$|\\\(|\\\[/.test(s)) return renderLatexInline(s);
+  if (/\\[a-zA-Z]+|[\^_{}]/.test(s)) return renderLatexInline("$" + s + "$");
+  return s;
+}
+
+function textWithMarks(text, spans) {
+  const sorted = [...spans].sort((a, b) => a.start - b.start);
+  const segs = parseLatexSegments(text);
+  const frag = [];
+
+  function wrapIfMarked(node, segStart, segEnd) {
+    const sp = sorted.find(s => s.start < segEnd && segStart < s.end);
+    if (!sp) return node;
+    return h("mark", { class: "hl", "data-span": sp.id, style: `background:${tagById[sp.tag].color}`,
+      title: tagById[sp.tag].label + (sp.comment ? ": " + sp.comment : ""), onclick: e => openSpanPop(sp.id, e.currentTarget) }, node);
+  }
+
+  for (const seg of segs) {
+    if (seg.type === "math") {
+      frag.push(wrapIfMarked(renderMathNode(seg), seg.start, seg.end));
+      continue;
+    }
+    let pos = seg.start;
+    for (const s of sorted) {
+      if (s.end <= pos || s.start >= seg.end) continue;
+      const a = Math.max(pos, s.start), b = Math.min(seg.end, s.end);
+      if (a > pos) frag.push(h("span", { class: "seg", "data-start": pos, "data-end": a }, text.slice(pos, a)));
+      frag.push(h("mark", { class: "hl", "data-span": s.id, style: `background:${tagById[s.tag].color}`,
+        title: tagById[s.tag].label + (s.comment ? ": " + s.comment : ""), onclick: e => openSpanPop(s.id, e.currentTarget) },
+        h("span", { class: "seg", "data-start": a, "data-end": b }, text.slice(a, b))));
+      pos = b;
+    }
+    if (pos < seg.end) frag.push(h("span", { class: "seg", "data-start": pos, "data-end": seg.end }, text.slice(pos, seg.end)));
+  }
   return frag;
 }
 
@@ -217,8 +283,8 @@ function render() {
 
   app.append(h("div", { class: "card" },
     h("div", { class: "label" }, "Problem"),
-    h("div", { class: "question" }, item.question),
-    h("div", { class: "answer" }, h("b", {}, "Correct answer: "), String(item.answer))));
+    h("div", { class: "question" }, renderLatexInline(item.question)),
+    h("div", { class: "answer" }, h("b", {}, "Correct answer: "), renderAnswerText(item.answer))));
 
   app.append(h("div", { class: "card howto" },
     "Both explanations reach the correct answer. Read both. To mark a part, select its text, write a comment if you want, and pick a tag. Click a highlight to change its tag or comment.",
@@ -342,9 +408,34 @@ function flash(id) {
 }
 
 // ---------- highlighting ----------
-function offsetIn(container, node, off) {
-  const r = document.createRange(); r.selectNodeContents(container); r.setEnd(node, off);
-  return r.toString().length;
+function offsetIn(container, node, off, isEnd) {
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  const mathSeg = el && el.closest(".math-seg");
+  if (mathSeg && container.contains(mathSeg)) {
+    return Number(isEnd ? mathSeg.dataset.end : mathSeg.dataset.start);
+  }
+  const textSeg = el && el.closest(".seg");
+  if (textSeg && container.contains(textSeg)) {
+    const r = document.createRange();
+    r.selectNodeContents(textSeg);
+    r.setEnd(node, off);
+    return Number(textSeg.dataset.start) + r.toString().length;
+  }
+  if (node.nodeType === 1) {
+    const kids = node.childNodes;
+    if (off < kids.length) {
+      const target = kids[off];
+      const seg = target.nodeType === 1 ? (target.matches("[data-start]") ? target : target.querySelector("[data-start]")) : null;
+      if (seg) return Number(seg.dataset.start);
+    }
+    if (off > 0 && off <= kids.length) {
+      const prev = kids[off - 1];
+      const segs = prev.nodeType === 1 ? (prev.matches("[data-end]") ? [prev] : prev.querySelectorAll("[data-end]")) : [];
+      if (segs.length) return Number(segs[segs.length - 1].dataset.end);
+    }
+  }
+  const all = container.querySelectorAll("[data-end]");
+  return all.length ? Number(all[all.length - 1].dataset.end) : 0;
 }
 function onSelect() {
   const sel = getSelection();
@@ -353,7 +444,7 @@ function onSelect() {
   const box = (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest(".text");
   if (!box) return hidePop();
   const side = box.dataset.side, item = batch.items[state.idx], text = item[side].text;
-  let s = offsetIn(box, range.startContainer, range.startOffset), e = offsetIn(box, range.endContainer, range.endOffset);
+  let s = offsetIn(box, range.startContainer, range.startOffset, false), e = offsetIn(box, range.endContainer, range.endOffset, true);
   while (s < e && /\s/.test(text[s])) s++;
   while (e > s && /\s/.test(text[e - 1])) e--;
   if (e <= s) return hidePop();
