@@ -40,8 +40,9 @@ button:disabled { opacity: .5; cursor: default; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.pair.triplet { grid-template-columns: repeat(3, 1fr); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.pair > * { min-width: 0; }
+.pair.triplet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1020px) { .pair.triplet { grid-template-columns: 1fr; } }
 @media (max-width: 820px) { .pair { grid-template-columns: 1fr; } }
 .groups { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
@@ -54,7 +55,7 @@ button:disabled { opacity: .5; cursor: default; }
 .cot-note { font-size: 12.5px; color: var(--muted); font-style: italic; margin-bottom: 6px; }
 .expl h2 { font-size: 15px; margin: 0 0 8px; }
 .text { white-space: pre-wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
-  font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; }
+  font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; overflow-x: auto; }
 mark.hl { color: inherit; border-radius: 2px; cursor: pointer; padding: 1px 0; }
 mark.hl.flash { outline: 2px solid var(--accent); }
 .math-seg.display { display: block; margin: 6px 0; overflow-x: auto; }
@@ -377,7 +378,7 @@ function renderIntro() {
   $("#app").append(h("div", { class: "card intro" },
     h("h2", {}, "Instructions"),
     h("p", {}, "We study what makes an explanation of a math solution easy to understand. Each item shows a math word problem, its correct answer and two explanations of the solution. Both explanations reach the correct answer. They differ in how they explain the solution."),
-    h("p", {}, "The first 20 questions are a baseline set (Original), and the remaining 80 questions (Sets 1–4) are shuffled pairs from several generation methods."),
+    h("p", {}, "The first 20 questions are a baseline set (Original), and the remaining 80 questions (Shuffled) are shuffled pairs from several generation methods."),
     h("p", {}, h("b", {}, "The reader: "), "a general adult who knows everyday arithmetic and some high-school math, but who is not a math specialist. Judge the explanations for this reader, not for yourself."),
     h("h3", {}, `For each of the ${n} items`),
     h("ol", {},
@@ -414,26 +415,47 @@ function status(it) {
   return a.spans.length || a.comment.A || a.comment.B || a.comment.C || a.comment.overall ? "started" : "";
 }
 
+function itemGroups() {
+  const n = batch.items.length;
+  if (batch.items.some(it => it.group)) {
+    const groups = [];
+    for (let i = 0; i < n; i++) {
+      const label = batch.items[i].group || "Other";
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) last.end = i + 1;
+      else groups.push({ label, start: i, end: i + 1 });
+    }
+    return groups;
+  }
+  const groups = [];
+  for (let s = 0; s < n; s += GROUP_SIZE) {
+    groups.push({ label: `Set ${groups.length + 1}`, start: s, end: Math.min(n, s + GROUP_SIZE) });
+  }
+  return groups;
+}
+
+function groupIndexFor(idx, groups) {
+  const g = groups.findIndex(gr => idx >= gr.start && idx < gr.end);
+  return g >= 0 ? g : 0;
+}
+
 function jumpBar() {
   const n = batch.items.length;
-  const numGroups = Math.ceil(n / GROUP_SIZE);
+  const groups = itemGroups();
   const curIdx = Math.min(state.idx, n - 1);
-  const activeGroup = state.activeGroup != null ? Math.min(state.activeGroup, numGroups - 1) : Math.floor(curIdx / GROUP_SIZE);
-  const gStart = activeGroup * GROUP_SIZE;
-  const gEnd = Math.min(n, gStart + GROUP_SIZE);
+  const activeGroup = state.activeGroup != null ? Math.min(state.activeGroup, groups.length - 1) : groupIndexFor(curIdx, groups);
+  const { start: gStart, end: gEnd } = groups[activeGroup];
 
   const tabs = h("div", { class: "groups", role: "tablist", "aria-label": "Question groups" },
-    Array.from({ length: numGroups }, (_, g) => {
-      const s = g * GROUP_SIZE, e = Math.min(n, s + GROUP_SIZE);
-      const slice = batch.items.slice(s, e);
+    groups.map((gr, g) => {
+      const slice = batch.items.slice(gr.start, gr.end);
       const ratedCount = slice.filter(it => status(it) === "rated").length;
-      const gLabel = slice[0]?.group || `Set ${g + 1}`;
       return h("button", {
         role: "tab",
         class: g === activeGroup ? "active" : "",
         "aria-selected": g === activeGroup ? "true" : "false",
         onclick: () => { state.activeGroup = g; save(); render(); }
-      }, `${gLabel} (${s + 1}–${e})`, h("span", { class: "badge" }, `${ratedCount}/${slice.length}`));
+      }, `${gr.label} (${gr.start + 1}–${gr.end})`, h("span", { class: "badge" }, `${ratedCount}/${slice.length}`));
     }));
 
   const buttons = h("nav", { class: "jump", "aria-label": "Items" },
@@ -453,7 +475,7 @@ function goTo(i) {
   const item = batch.items[state.idx];
   if (item) annFor(item).ms += Math.round(performance.now() - itemStart);
   state.idx = Math.max(0, Math.min(batch.items.length, i));
-  if (state.idx < batch.items.length) state.activeGroup = Math.floor(state.idx / GROUP_SIZE);
+  if (state.idx < batch.items.length) state.activeGroup = groupIndexFor(state.idx, itemGroups());
   save(); render(); window.scrollTo(0, 0);
 }
 const go = d => goTo(state.idx + d);
