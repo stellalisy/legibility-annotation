@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Explanation Annotation</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="if (batch) render()"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="if (batch) render()"></script>
 <style>
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --border: #dcdcd8;
@@ -55,11 +55,13 @@ button:disabled { opacity: .5; cursor: default; }
 .cot-note { font-size: 12.5px; color: var(--muted); font-style: italic; margin-bottom: 6px; }
 .expl h2 { font-size: 15px; margin: 0 0 8px; }
 .text { white-space: pre-wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
-  font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; overflow-x: auto; }
+  font-size: 15.5px; line-height: 1.65; overflow-wrap: break-word; overflow-x: auto; }
 mark.hl { color: inherit; border-radius: 2px; cursor: pointer; padding: 1px 0; }
 mark.hl.flash { outline: 2px solid var(--accent); }
-.math-seg.display { display: block; margin: 6px 0; overflow-x: auto; }
-mark.hl .math-seg.display { display: inline-block; max-width: 100%; }
+.math-seg { white-space: normal; overflow-wrap: normal; }
+.math-seg .katex, .math-seg .katex * { box-sizing: content-box; }
+.math-seg.display { display: block; margin: 6px 0; overflow: visible; text-align: center; }
+mark.hl:has(.math-seg.display) { display: block; }
 .md-h { font-weight: 700; font-size: 1.05em; }
 .md-bullet { font-weight: 700; }
 .text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; padding: 1px 4px; border-radius: 4px; background: rgba(128,128,128,.14); }
@@ -226,12 +228,12 @@ function showLoader(note) {
 // ---------- rendering ----------
 function parseLatexSegments(text) {
   const segs = [];
-  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(?!\$)((?:\\.|[^$\\])+?)(?<!\\)\$/g;
+  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(?!\$)((?:\\.|[^$\\])+?)(?<!\\)\$|(\\boxed\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})/g;
   let last = 0, m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) segs.push({ type: "text", start: last, end: m.index, raw: text.slice(last, m.index) });
     const display = m[1] != null || m[2] != null;
-    const tex = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
+    const tex = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? "";
     segs.push({ type: "math", display, tex, start: m.index, end: re.lastIndex, raw: m[0] });
     last = re.lastIndex;
   }
@@ -243,7 +245,7 @@ function renderMathNode(seg) {
   const el = h("span", { class: "math-seg" + (seg.display ? " display" : ""), "data-start": seg.start, "data-end": seg.end });
   if (window.katex) {
     try {
-      el.innerHTML = window.katex.renderToString(seg.tex, { displayMode: seg.display, throwOnError: false, output: "html" });
+      el.innerHTML = window.katex.renderToString(seg.tex, { displayMode: seg.display, throwOnError: false, output: "mathml" });
       return el;
     } catch (e) {}
   }
