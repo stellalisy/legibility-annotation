@@ -41,7 +41,17 @@ button:disabled { opacity: .5; cursor: default; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pair.triplet { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1020px) { .pair.triplet { grid-template-columns: 1fr; } }
 @media (max-width: 820px) { .pair { grid-template-columns: 1fr; } }
+.groups { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.groups button { font-size: 13px; padding: 5px 10px; border-radius: 6px; }
+.groups button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.groups .badge { font-size: 11px; opacity: .8; margin-left: 4px; }
+.mode-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.mode-toggle button { border: none; border-radius: 0; padding: 5px 11px; font-size: 13px; background: var(--bg); }
+.mode-toggle button.active { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.cot-note { font-size: 12.5px; color: var(--muted); font-style: italic; margin-bottom: 6px; }
 .expl h2 { font-size: 15px; margin: 0 0 8px; }
 .text { white-space: pre-wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
   font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -93,6 +103,10 @@ nav.steps { display: flex; gap: 10px; align-items: center; justify-content: flex
 <body>
 <header>
   <h1>Which explanation is easier to understand?</h1>
+  <div class="mode-toggle" role="group" aria-label="Annotation view">
+    <button id="mode-cot" type="button">Chain of Thought</button>
+    <button id="mode-answer" type="button">Final Answer</button>
+  </div>
   <label>Annotator ID <input id="annotator" autocomplete="off"></label>
   <span id="progress" class="howto"></span>
   <button id="help">Instructions</button>
@@ -114,6 +128,17 @@ const SCALE = [
   { v: -2, label: "A is much easier" }, { v: -1, label: "A is a bit easier" }, { v: 0, label: "About the same" },
   { v: 1, label: "B is a bit easier" }, { v: 2, label: "B is much easier" },
 ];
+const SCALE_TRIPLET = [
+  { v: "A", label: "A is easiest" }, { v: "B", label: "B is easiest" },
+  { v: "C", label: "C is easiest" }, { v: "tie", label: "About the same" },
+];
+const GROUP_SIZE = 20;
+const itemSides = item => item.C ? ["A", "B", "C"] : ["A", "B"];
+const sideText = (item, side, mode) => {
+  const obj = item[side] || {};
+  if (mode === "cot" && obj.cot && obj.cot.trim()) return { text: obj.cot, isFallback: false };
+  return { text: obj.text || "", isFallback: mode === "cot" };
+};
 const tagById = Object.fromEntries(TAGS.map(t => [t.id, t]));
 const params = new URLSearchParams(location.search);
 const $ = (s, el = document) => el.querySelector(s);
@@ -134,12 +159,24 @@ const storeKey = () => "legib-annot:" + batch.batch_id;
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (e) {} }
 function restore() { try { return JSON.parse(localStorage.getItem(storeKey())); } catch (e) { return null; } }
 function annFor(item) {
-  return state.ann[item.pair_id] ||= { rating: null, spans: [], comment: { A: "", B: "", overall: "" }, ms: 0 };
+  const a = state.ann[item.pair_id] ||= { rating: null, spans: [], comment: { A: "", B: "", C: "", overall: "" }, ms: 0 };
+  if (a.comment.C === undefined) a.comment.C = "";
+  return a;
 }
+
+function setViewMode(mode) {
+  if (!state) return;
+  state.viewMode = mode;
+  save();
+  render();
+}
+$("#mode-cot").addEventListener("click", () => setViewMode("cot"));
+$("#mode-answer").addEventListener("click", () => setViewMode("answer"));
 
 function start(b) {
   batch = b;
-  state = restore() || { annotator: "", idx: 0, ann: {}, next_span: 1 };
+  state = restore() || { annotator: "", idx: 0, ann: {}, next_span: 1, viewMode: "answer" };
+  if (!state.viewMode) state.viewMode = "answer";
   const pid = params.get("PROLIFIC_PID") || params.get("annotator");
   if (pid) state.annotator = pid;
   $("#annotator").value = state.annotator;
@@ -273,38 +310,46 @@ function render() {
   hidePop();
   const app = $("#app"); app.replaceChildren();
   const n = batch.items.length;
+  const mode = state.viewMode || "answer";
+  $("#mode-cot").classList.toggle("active", mode === "cot");
+  $("#mode-answer").classList.toggle("active", mode === "answer");
   $("#progress").textContent = state.idx < n ? `Item ${state.idx + 1} of ${n}` : `End of batch (${n} items)`;
   if (!state.intro_done) return renderIntro();
   if (state.idx >= n) return renderDone();
   const item = batch.items[state.idx], ann = annFor(item);
+  const sides = itemSides(item);
   itemStart = performance.now();
 
   app.append(h("div", { class: "card" }, jumpBar()));
 
   app.append(h("div", { class: "card" },
-    h("div", { class: "label" }, "Problem"),
+    h("div", { class: "label" }, item.group ? `Problem · ${item.group}` : "Problem"),
     h("div", { class: "question" }, renderLatexInline(item.question)),
     h("div", { class: "answer" }, h("b", {}, "Correct answer: "), renderAnswerText(item.answer))));
 
   app.append(h("div", { class: "card howto" },
-    "Both explanations reach the correct answer. Read both. To mark a part, select its text, write a comment if you want, and pick a tag. Click a highlight to change its tag or comment.",
+    `Currently viewing: ${mode === "cot" ? "Chain of Thought" : "Final Answer (with explanation)"}. Use the toggle in the top bar to switch. To mark a part, select its text, write a comment if you want, and pick a tag.`,
     h("div", { class: "legend" }, TAGS.map((t, i) =>
       h("span", { class: "chip" }, h("span", { class: "sw", style: `background:${t.color}` }), `${i + 1} ${t.label}`)))));
 
-  app.append(h("div", { class: "pair" }, ["A", "B"].map(side => {
-    const spans = ann.spans.filter(s => s.side === side);
+  app.append(h("div", { class: "pair" + (sides.length === 3 ? " triplet" : "") }, sides.map(side => {
+    const { text, isFallback } = sideText(item, side, mode);
+    const activeView = isFallback ? "answer" : mode;
+    const spans = ann.spans.filter(s => s.side === side && (s.view || "answer") === activeView);
     return h("div", { class: "card expl" },
       h("h2", {}, `Explanation ${side}`),
-      h("div", { class: "text", "data-side": side }, textWithMarks(item[side].text, spans)),
+      isFallback ? h("div", { class: "cot-note" }, "No separate Chain of Thought available for this generation — showing Final Answer.") : null,
+      h("div", { class: "text", "data-side": side, "data-view": activeView }, textWithMarks(text, spans)),
       spans.length ? h("ul", { class: "spans" }, spans.sort((a, b) => a.start - b.start).map(s => spanRow(ann, s))) : null,
       h("label", { class: "whole" }, h("div", { class: "label" }, `Comment on all of Explanation ${side} (optional)`),
-        h("textarea", { oninput: e => { ann.comment[side] = e.target.value; save(); } }, ann.comment[side])));
+        h("textarea", { oninput: e => { ann.comment[side] = e.target.value; save(); } }, ann.comment[side] || "")));
   })));
 
   const msg = h("span", { class: "msg", role: "status" });
+  const scaleOpts = sides.length === 3 ? SCALE_TRIPLET : SCALE;
   app.append(h("div", { class: "card" },
     h("div", { class: "label" }, "Overall: which explanation is easier to understand for a general adult reader?"),
-    h("div", { class: "scale", role: "radiogroup" }, SCALE.map(o =>
+    h("div", { class: "scale", style: sides.length === 3 ? "grid-template-columns:repeat(4,1fr)" : "", role: "radiogroup" }, scaleOpts.map(o =>
       h("label", {}, h("input", { type: "radio", name: "rating", value: o.v, checked: ann.rating === o.v,
         onchange: () => { ann.rating = o.v; msg.textContent = ""; save(); } }), o.label))),
     h("label", {}, h("div", { class: "label" }, "Why? (optional)"),
@@ -366,24 +411,49 @@ function status(it) {
   const a = state.ann[it.pair_id];
   if (!a) return "";
   if (a.rating != null) return "rated";
-  return a.spans.length || a.comment.A || a.comment.B || a.comment.overall ? "started" : "";
+  return a.spans.length || a.comment.A || a.comment.B || a.comment.C || a.comment.overall ? "started" : "";
 }
 
 function jumpBar() {
-  return h("nav", { class: "jump", "aria-label": "Items" },
-    batch.items.map((it, i) => {
+  const n = batch.items.length;
+  const numGroups = Math.ceil(n / GROUP_SIZE);
+  const curIdx = Math.min(state.idx, n - 1);
+  const activeGroup = state.activeGroup != null ? Math.min(state.activeGroup, numGroups - 1) : Math.floor(curIdx / GROUP_SIZE);
+  const gStart = activeGroup * GROUP_SIZE;
+  const gEnd = Math.min(n, gStart + GROUP_SIZE);
+
+  const tabs = h("div", { class: "groups", role: "tablist", "aria-label": "Question groups" },
+    Array.from({ length: numGroups }, (_, g) => {
+      const s = g * GROUP_SIZE, e = Math.min(n, s + GROUP_SIZE);
+      const slice = batch.items.slice(s, e);
+      const ratedCount = slice.filter(it => status(it) === "rated").length;
+      const gLabel = slice[0]?.group || `Set ${g + 1}`;
+      return h("button", {
+        role: "tab",
+        class: g === activeGroup ? "active" : "",
+        "aria-selected": g === activeGroup ? "true" : "false",
+        onclick: () => { state.activeGroup = g; save(); render(); }
+      }, `${gLabel} (${s + 1}–${e})`, h("span", { class: "badge" }, `${ratedCount}/${slice.length}`));
+    }));
+
+  const buttons = h("nav", { class: "jump", "aria-label": "Items" },
+    batch.items.slice(gStart, gEnd).map((it, offset) => {
+      const i = gStart + offset;
       const st = status(it);
       return h("button", { class: [st, i === state.idx ? "cur" : ""].join(" ").trim(),
         title: `Item ${i + 1}: ${st === "rated" ? "rated" : st === "started" ? "started, no rating" : "not started"}`,
         "aria-current": i === state.idx ? "step" : null, onclick: () => goTo(i) }, String(i + 1));
     }),
     h("span", { class: "key" }, "Filled = rated · dashed = started"));
+
+  return h("div", {}, tabs, buttons);
 }
 
 function goTo(i) {
   const item = batch.items[state.idx];
   if (item) annFor(item).ms += Math.round(performance.now() - itemStart);
   state.idx = Math.max(0, Math.min(batch.items.length, i));
+  if (state.idx < batch.items.length) state.activeGroup = Math.floor(state.idx / GROUP_SIZE);
   save(); render(); window.scrollTo(0, 0);
 }
 const go = d => goTo(state.idx + d);
@@ -443,12 +513,13 @@ function onSelect() {
   const range = sel.getRangeAt(0);
   const box = (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest(".text");
   if (!box) return hidePop();
-  const side = box.dataset.side, item = batch.items[state.idx], text = item[side].text;
+  const side = box.dataset.side, view = box.dataset.view || "answer", item = batch.items[state.idx];
+  const text = sideText(item, side, view).text;
   let s = offsetIn(box, range.startContainer, range.startOffset, false), e = offsetIn(box, range.endContainer, range.endOffset, true);
   while (s < e && /\s/.test(text[s])) s++;
   while (e > s && /\s/.test(text[e - 1])) e--;
   if (e <= s) return hidePop();
-  const hit = annFor(item).spans.filter(x => x.side === side && x.start < e && s < x.end).map(x => x.id);
+  const hit = annFor(item).spans.filter(x => x.side === side && (x.view || "answer") === view && x.start < e && s < x.end).map(x => x.id);
   if (hit.length) {
     // Selection touches existing highlight(s): offer to remove them instead of adding a new one.
     pending = { remove: hit };
@@ -457,7 +528,7 @@ function onSelect() {
       removeBtn(hit, hit.length > 1 ? "Remove these highlights" : "Remove highlight")]);
     return;
   }
-  pending = { side, start: s, end: e, comment: "" };
+  pending = { side, view, start: s, end: e, comment: "" };
   showPop(range.getBoundingClientRect(), [...TAGS.map((t, i) => tagBtn(t, String(i + 1), () => addSpan(t.id))),
     popComment("", v => { if (pending) pending.comment = v; }, "Comment on this part (optional). Then pick a tag.")]);
 }
@@ -504,7 +575,9 @@ function hidePop() { const pop = $("#pop"); if (pop) pop.hidden = true; pending 
 function addSpan(tag) {
   if (!pending || pending.remove) return;
   const item = batch.items[state.idx], ann = annFor(item);
-  const sp = { id: state.next_span++, side: pending.side, start: pending.start, end: pending.end, tag, text: item[pending.side].text.slice(pending.start, pending.end), comment: (pending.comment || "").trim() };
+  const view = pending.view || "answer";
+  const text = sideText(item, pending.side, view).text;
+  const sp = { id: state.next_span++, side: pending.side, view, start: pending.start, end: pending.end, tag, text: text.slice(pending.start, pending.end), comment: (pending.comment || "").trim() };
   ann.spans.push(sp);
   getSelection().removeAllRanges();
   save(); render(); flash(sp.id);
@@ -535,10 +608,10 @@ function exportAll() {
     // rating < 0 favors A. pref_chosen > 0 means the "chosen" (clear) side was rated easier.
     // Pairs with no "chosen" side (the temperature-1.0 samples) get pref_chosen = null.
     const pref = a.rating == null ? null : it.A.label === "chosen" ? -a.rating : it.B.label === "chosen" ? a.rating : null;
-    return { pair_id: it.pair_id, problem_id: it.problem_id, A_is: it.A.label, B_is: it.B.label,
+    return { pair_id: it.pair_id, problem_id: it.problem_id, group: it.group || null, A_is: it.A.label, B_is: it.B.label, C_is: it.C ? it.C.label : null,
       rating_AB: a.rating, pref_chosen: pref, ms: a.ms,
-      comment_A: a.comment.A, comment_B: a.comment.B, comment_overall: a.comment.overall,
-      spans: a.spans.map(s => ({ side: s.side, which: it[s.side].label, start: s.start, end: s.end, text: s.text, tag: s.tag, comment: s.comment })) };
+      comment_A: a.comment.A, comment_B: a.comment.B, comment_C: it.C ? (a.comment.C || "") : null, comment_overall: a.comment.overall,
+      spans: a.spans.map(s => ({ side: s.side, view: s.view || "answer", which: it[s.side].label, start: s.start, end: s.end, text: s.text, tag: s.tag, comment: s.comment })) };
   });
   const out = { batch_id: batch.batch_id, annotator: state.annotator, exported_at: new Date().toISOString(), tags: TAGS.map(t => t.id), records };
   const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
