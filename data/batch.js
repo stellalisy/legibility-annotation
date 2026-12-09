@@ -382,7 +382,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33118:method3_qwen3.5_27b_vs_9b",
@@ -402,7 +402,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7296:method1_qwen3.5-27b",
@@ -424,7 +424,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1952:method3_qwen3.5_27b_vs_9b",
@@ -444,7 +444,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-5256:method1_gpt-6.2-sol",
@@ -466,7 +466,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1639:method2_qwen3.5-27b",
@@ -486,7 +486,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1639:method1_qwen3.5-27b",
@@ -508,7 +508,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33118:method4_qwen3_8b",
@@ -528,7 +528,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1739:method2_gpt-6.2-sol",
@@ -548,7 +548,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-36781:method4_qwen3_8b",
@@ -568,7 +568,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33118:method1_qwen3.5-27b",
@@ -590,7 +590,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7213:method1_gpt-6.2-sol",
@@ -612,7 +612,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-11461:method3_gpt6.2_sol_vs_astra",
@@ -632,7 +632,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-5256:method2_gpt-6.2-sol",
@@ -652,7 +652,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1739:method1_gpt-6.2-sol",
@@ -674,7 +674,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1952:method1_qwen3.5-27b",
@@ -696,7 +696,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1952:method2_qwen3.5-27b",
@@ -716,7 +716,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-39453:method2_gpt-6.2-sol",
@@ -736,7 +736,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9144:method4_qwen3_8b",
@@ -756,7 +756,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1739:method3_gpt6.2_sol_vs_astra",
@@ -776,7 +776,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7213:method3_gpt6.2_sol_vs_astra",
@@ -796,7 +796,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-6717:method4_qwen3_8b",
@@ -816,7 +816,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-39453:method3_gpt6.2_sol_vs_astra",
@@ -836,7 +836,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-36781:method2_gpt-6.2-sol",
@@ -856,7 +856,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-15247:method2_qwen3.5-27b",
@@ -876,7 +876,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-5256:method3_gpt6.2_sol_vs_astra",
@@ -896,7 +896,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33233:method3_gpt6.2_sol_vs_astra",
@@ -916,7 +916,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7958:method1_gpt-6.2-sol",
@@ -938,7 +938,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-38698:method1_qwen3.5-27b",
@@ -960,7 +960,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9555:method2_gpt-6.2-sol",
@@ -980,7 +980,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-11461:method4_qwen3_8b",
@@ -1000,7 +1000,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-35741:method2_qwen3.5-27b",
@@ -1020,7 +1020,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7213:method2_gpt-6.2-sol",
@@ -1040,7 +1040,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-16049:method1_qwen3.5-27b",
@@ -1062,7 +1062,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1952:method4_qwen3_8b",
@@ -1082,7 +1082,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9144:method1_qwen3.5-27b",
@@ -1104,7 +1104,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7296:method2_qwen3.5-27b",
@@ -1124,7 +1124,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-11461:method1_gpt-6.2-sol",
@@ -1146,7 +1146,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33233:method2_gpt-6.2-sol",
@@ -1166,7 +1166,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-36781:method3_gpt6.2_sol_vs_astra",
@@ -1186,7 +1186,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1739:method4_qwen3_8b",
@@ -1206,7 +1206,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1639:method4_qwen3_8b",
@@ -1226,7 +1226,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-35741:method3_qwen3.5_27b_vs_9b",
@@ -1246,7 +1246,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-34940:method4_qwen3_8b",
@@ -1266,7 +1266,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-11461:method2_gpt-6.2-sol",
@@ -1286,7 +1286,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-34940:method3_gpt6.2_sol_vs_astra",
@@ -1306,7 +1306,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7296:method4_qwen3_8b",
@@ -1326,7 +1326,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7958:method2_gpt-6.2-sol",
@@ -1346,7 +1346,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-6717:method1_qwen3.5-27b",
@@ -1368,7 +1368,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-1639:method3_qwen3.5_27b_vs_9b",
@@ -1388,7 +1388,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9144:method3_qwen3.5_27b_vs_9b",
@@ -1408,7 +1408,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-6717:method3_qwen3.5_27b_vs_9b",
@@ -1428,7 +1428,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-16049:method4_qwen3_8b",
@@ -1448,7 +1448,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-16049:method3_qwen3.5_27b_vs_9b",
@@ -1468,7 +1468,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9555:method1_gpt-6.2-sol",
@@ -1490,7 +1490,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-16049:method2_qwen3.5-27b",
@@ -1510,7 +1510,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-5256:method4_qwen3_8b",
@@ -1530,7 +1530,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-38698:method4_qwen3_8b",
@@ -1550,7 +1550,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9144:method2_qwen3.5-27b",
@@ -1570,7 +1570,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9555:method3_gpt6.2_sol_vs_astra",
@@ -1590,7 +1590,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7296:method3_qwen3.5_27b_vs_9b",
@@ -1610,7 +1610,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-35741:method4_qwen3_8b",
@@ -1630,7 +1630,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-34940:method1_gpt-6.2-sol",
@@ -1652,7 +1652,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7213:method4_qwen3_8b",
@@ -1672,7 +1672,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-36781:method1_gpt-6.2-sol",
@@ -1694,7 +1694,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7958:method4_qwen3_8b",
@@ -1714,7 +1714,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33233:method4_qwen3_8b",
@@ -1734,7 +1734,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-9555:method4_qwen3_8b",
@@ -1754,7 +1754,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33118:method2_qwen3.5-27b",
@@ -1774,7 +1774,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-35741:method1_qwen3.5-27b",
@@ -1796,7 +1796,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-15247:method1_qwen3.5-27b",
@@ -1818,7 +1818,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "qwen3.5-27b"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-6717:method2_qwen3.5-27b",
@@ -1838,7 +1838,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-38698:method3_qwen3.5_27b_vs_9b",
@@ -1858,7 +1858,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-34940:method2_gpt-6.2-sol",
@@ -1878,7 +1878,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 2"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-39453:method4_qwen3_8b",
@@ -1898,7 +1898,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-39453:method1_gpt-6.2-sol",
@@ -1920,7 +1920,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_clear",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-15247:method3_qwen3.5_27b_vs_9b",
@@ -1940,7 +1940,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-33233:method1_gpt-6.2-sol",
@@ -1962,7 +1962,7 @@ window.ANNOTATION_BATCH = {
     "method1_variant": "default_vs_harder",
     "model": "gpt-6.2-sol"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-15247:method4_qwen3_8b",
@@ -1982,7 +1982,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 4"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   },
   {
    "pair_id": "deepscaler-7958:method3_gpt6.2_sol_vs_astra",
@@ -2002,7 +2002,7 @@ window.ANNOTATION_BATCH = {
    "meta": {
     "method": "Method 3"
    },
-   "group": "Shuffled"
+   "group": "Methods"
   }
  ],
  "source_temp1": "cot-diversity/runs/ds_rand100_temp1/samples.jsonl (Qwen3-8B, T=1.0, baseline prompt; 'answer' field after </think>; first 20 problems in problems/ds_rand100_temp1.jsonl order where both samples finished and are correct; sides randomized with seed 0)",

@@ -68,12 +68,12 @@ mark.hl .math-seg.display { display: inline-block; max-width: 100%; }
 .spans input[type=text] { width: 100%; }
 .spans button { padding: 2px 8px; font-size: 13px; }
 .whole { margin-top: 10px; }
-.jump { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.jump button { min-width: 34px; padding: 3px 6px; font-size: 13px; }
+.jump { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow-x: auto; padding: 2px 2px 6px; }
+.jump button { flex: 0 0 auto; min-width: 34px; padding: 3px 6px; font-size: 13px; }
 .jump button.started { border-style: dashed; border-color: var(--accent); }
 .jump button.rated { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .jump button.cur { outline: 2px solid var(--text); outline-offset: 1px; }
-.jump .key { font-size: 12px; color: var(--muted); margin-left: 8px; }
+.jump .key { flex: 0 0 auto; font-size: 12px; color: var(--muted); margin-left: 8px; white-space: nowrap; }
 .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
 @media (max-width: 640px) { .scale { grid-template-columns: 1fr; } }
 .scale label { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; font-size: 14px; }
@@ -378,7 +378,7 @@ function renderIntro() {
   $("#app").append(h("div", { class: "card intro" },
     h("h2", {}, "Instructions"),
     h("p", {}, "We study what makes an explanation of a math solution easy to understand. Each item shows a math word problem, its correct answer and two explanations of the solution. Both explanations reach the correct answer. They differ in how they explain the solution."),
-    h("p", {}, "The first 20 questions are a baseline set (Original), and the remaining 80 questions (Shuffled) are shuffled pairs from several generation methods."),
+    h("p", {}, "The first 20 questions are a baseline set (Original), and the remaining 80 questions (Methods) are shuffled pairs from several generation methods."),
     h("p", {}, h("b", {}, "The reader: "), "a general adult who knows everyday arithmetic and some high-school math, but who is not a math specialist. Judge the explanations for this reader, not for yourself."),
     h("h3", {}, `For each of the ${n} items`),
     h("ol", {},
