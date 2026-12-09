@@ -60,6 +60,9 @@ mark.hl { color: inherit; border-radius: 2px; cursor: pointer; padding: 1px 0; }
 mark.hl.flash { outline: 2px solid var(--accent); }
 .math-seg.display { display: block; margin: 6px 0; overflow-x: auto; }
 mark.hl .math-seg.display { display: inline-block; max-width: 100%; }
+.md-h { font-weight: 700; font-size: 1.05em; }
+.md-bullet { font-weight: 700; }
+.text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; padding: 1px 4px; border-radius: 4px; background: rgba(128,128,128,.14); }
 .spans { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
 .spans li { border: 1px solid var(--border); border-left-width: 5px; border-radius: 6px; padding: 6px 8px; }
 .spans li.flash { outline: 2px solid var(--accent); }
@@ -240,7 +243,7 @@ function renderMathNode(seg) {
   const el = h("span", { class: "math-seg" + (seg.display ? " display" : ""), "data-start": seg.start, "data-end": seg.end });
   if (window.katex) {
     try {
-      el.innerHTML = window.katex.renderToString(seg.tex, { displayMode: seg.display, throwOnError: false });
+      el.innerHTML = window.katex.renderToString(seg.tex, { displayMode: seg.display, throwOnError: false, output: "html" });
       return el;
     } catch (e) {}
   }
@@ -264,6 +267,86 @@ function renderAnswerText(ans) {
   return s;
 }
 
+function renderTextSlice(text, start, end, sorted, wrapTag, wrapClass) {
+  const kids = [];
+  let pos = start;
+  for (const s of sorted) {
+    if (s.end <= pos || s.start >= end) continue;
+    const a = Math.max(pos, s.start), b = Math.min(end, s.end);
+    if (a > pos) kids.push(h("span", { class: "seg", "data-start": pos, "data-end": a }, text.slice(pos, a)));
+    kids.push(h("mark", { class: "hl", "data-span": s.id, style: `background:${tagById[s.tag].color}`,
+      title: tagById[s.tag].label + (s.comment ? ": " + s.comment : ""), onclick: e => openSpanPop(s.id, e.currentTarget) },
+      h("span", { class: "seg", "data-start": a, "data-end": b }, text.slice(a, b))));
+    pos = b;
+  }
+  if (pos < end) kids.push(h("span", { class: "seg", "data-start": pos, "data-end": end }, text.slice(pos, end)));
+  if (!wrapTag) return kids;
+  return [h(wrapTag, wrapClass ? { class: wrapClass } : {}, kids)];
+}
+
+function renderMarkdownSegment(text, segStart, segEnd, sorted, wrapIfMarked) {
+  const frag = [];
+  const raw = text.slice(segStart, segEnd);
+  // Process line-by-line so we can detect headings and bullet lists at line starts.
+  let offset = 0;
+  while (offset < raw.length) {
+    const nl = raw.indexOf("\n", offset);
+    const lineEnd = nl === -1 ? raw.length : nl + 1;
+    const lineStartAbs = segStart + offset;
+    const line = raw.slice(offset, lineEnd);
+    const isRealLineStart = lineStartAbs === 0 || text[lineStartAbs - 1] === "\n";
+
+    let cursor = 0;
+    let lineWrapTag = null, lineWrapClass = null;
+
+    if (isRealLineStart) {
+      const hm = line.match(/^(#{1,6})[ \t]+/);
+      if (hm) {
+        cursor = hm[0].length;
+        lineWrapTag = "span";
+        lineWrapClass = "md-h";
+      } else {
+        const bm = line.match(/^([ \t]*)([*-])[ \t]+/);
+        if (bm) {
+          if (bm[1].length) {
+            frag.push(...renderTextSlice(text, lineStartAbs, lineStartAbs + bm[1].length, sorted));
+          }
+          const bStart = lineStartAbs + bm[1].length;
+          const bEnd = lineStartAbs + bm[0].length;
+          frag.push(wrapIfMarked(h("span", { class: "md-atom md-bullet", "data-start": bStart, "data-end": bEnd }, "• "), bStart, bEnd));
+          cursor = bm[0].length;
+        }
+      }
+    }
+
+    // Inline markdown: **bold**, `code`, *italic*
+    const rest = line.slice(cursor);
+    const inlineRe = /\*\*([^*\n]+?)\*\*|`([^`\n]+?)`|(?<!\*)\*([^*\n]+?)\*(?!\*)/g;
+    let last = 0, m;
+    while ((m = inlineRe.exec(rest)) !== null) {
+      if (m.index > last) {
+        frag.push(...renderTextSlice(text, lineStartAbs + cursor + last, lineStartAbs + cursor + m.index, sorted, lineWrapTag, lineWrapClass));
+      }
+      if (m[1] != null) {
+        const s = lineStartAbs + cursor + m.index + 2;
+        frag.push(...renderTextSlice(text, s, s + m[1].length, sorted, "strong", lineWrapClass));
+      } else if (m[2] != null) {
+        const s = lineStartAbs + cursor + m.index + 1;
+        frag.push(...renderTextSlice(text, s, s + m[2].length, sorted, "code", lineWrapClass));
+      } else if (m[3] != null) {
+        const s = lineStartAbs + cursor + m.index + 1;
+        frag.push(...renderTextSlice(text, s, s + m[3].length, sorted, "em", lineWrapClass));
+      }
+      last = inlineRe.lastIndex;
+    }
+    if (last < rest.length) {
+      frag.push(...renderTextSlice(text, lineStartAbs + cursor + last, lineStartAbs + line.length, sorted, lineWrapTag, lineWrapClass));
+    }
+    offset = lineEnd;
+  }
+  return frag;
+}
+
 function textWithMarks(text, spans) {
   const sorted = [...spans].sort((a, b) => a.start - b.start);
   const segs = parseLatexSegments(text);
@@ -281,17 +364,7 @@ function textWithMarks(text, spans) {
       frag.push(wrapIfMarked(renderMathNode(seg), seg.start, seg.end));
       continue;
     }
-    let pos = seg.start;
-    for (const s of sorted) {
-      if (s.end <= pos || s.start >= seg.end) continue;
-      const a = Math.max(pos, s.start), b = Math.min(seg.end, s.end);
-      if (a > pos) frag.push(h("span", { class: "seg", "data-start": pos, "data-end": a }, text.slice(pos, a)));
-      frag.push(h("mark", { class: "hl", "data-span": s.id, style: `background:${tagById[s.tag].color}`,
-        title: tagById[s.tag].label + (s.comment ? ": " + s.comment : ""), onclick: e => openSpanPop(s.id, e.currentTarget) },
-        h("span", { class: "seg", "data-start": a, "data-end": b }, text.slice(a, b))));
-      pos = b;
-    }
-    if (pos < seg.end) frag.push(h("span", { class: "seg", "data-start": pos, "data-end": seg.end }, text.slice(pos, seg.end)));
+    frag.push(...renderMarkdownSegment(text, seg.start, seg.end, sorted, wrapIfMarked));
   }
   return frag;
 }
@@ -502,7 +575,7 @@ function flash(id) {
 // ---------- highlighting ----------
 function offsetIn(container, node, off, isEnd) {
   const el = node.nodeType === 1 ? node : node.parentElement;
-  const mathSeg = el && el.closest(".math-seg");
+  const mathSeg = el && el.closest(".math-seg, .md-atom");
   if (mathSeg && container.contains(mathSeg)) {
     return Number(isEnd ? mathSeg.dataset.end : mathSeg.dataset.start);
   }
