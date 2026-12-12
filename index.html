@@ -115,6 +115,7 @@ nav.steps { display: flex; gap: 10px; align-items: center; justify-content: flex
   </div>
   <label>Annotator ID <input id="annotator" autocomplete="off"></label>
   <span id="progress" class="howto"></span>
+  <button id="shuffle-all" type="button" title="Shuffle Original and Methods together for blind grading">Shuffle all</button>
   <button id="help">Instructions</button>
   <button id="export">Download annotations</button>
 </header>
@@ -169,6 +170,37 @@ function annFor(item) {
   if (a.comment.C === undefined) a.comment.C = "";
   return a;
 }
+
+function visibleItems() {
+  if (!batch) return [];
+  if (state && Array.isArray(state.shuffleOrder) && state.shuffleOrder.length === batch.items.length) {
+    return state.shuffleOrder.map(i => batch.items[i]);
+  }
+  return batch.items;
+}
+
+function toggleShuffleAll() {
+  if (!batch || !state) return;
+  const items = visibleItems();
+  const cur = items[state.idx];
+  if (cur && state.intro_done) annFor(cur).ms += Math.round(performance.now() - itemStart);
+  if (state.shuffleOrder) {
+    state.shuffleOrder = null;
+  } else {
+    const order = Array.from({ length: batch.items.length }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    state.shuffleOrder = order;
+  }
+  state.idx = 0;
+  state.activeGroup = 0;
+  save();
+  render();
+  window.scrollTo(0, 0);
+}
+$("#shuffle-all").addEventListener("click", toggleShuffleAll);
 
 function setViewMode(mode) {
   if (!state) return;
@@ -385,21 +417,28 @@ function spanRow(ann, s) {
 function render() {
   hidePop();
   const app = $("#app"); app.replaceChildren();
-  const n = batch.items.length;
+  const items = visibleItems();
+  const n = items.length;
   const mode = state.viewMode || "answer";
   $("#mode-cot").classList.toggle("active", mode === "cot");
   $("#mode-answer").classList.toggle("active", mode === "answer");
+  const shufBtn = $("#shuffle-all");
+  if (shufBtn) {
+    const isShuf = Boolean(state.shuffleOrder);
+    shufBtn.textContent = isShuf ? "Unshuffle all" : "Shuffle all";
+    shufBtn.classList.toggle("primary", isShuf);
+  }
   $("#progress").textContent = state.idx < n ? `Item ${state.idx + 1} of ${n}` : `End of batch (${n} items)`;
   if (!state.intro_done) return renderIntro();
   if (state.idx >= n) return renderDone();
-  const item = batch.items[state.idx], ann = annFor(item);
+  const item = items[state.idx], ann = annFor(item);
   const sides = itemSides(item);
   itemStart = performance.now();
 
   app.append(h("div", { class: "card" }, jumpBar()));
 
   app.append(h("div", { class: "card" },
-    h("div", { class: "label" }, item.group ? `Problem · ${item.group}` : "Problem"),
+    h("div", { class: "label" }, (!state.shuffleOrder && item.group) ? `Problem · ${item.group}` : "Problem"),
     h("div", { class: "question" }, renderLatexInline(item.question)),
     h("div", { class: "answer" }, h("b", {}, "Correct answer: "), renderAnswerText(item.answer))));
 
@@ -445,7 +484,8 @@ const TAG_HELP = {
 };
 
 function renderIntro() {
-  const n = batch.items.length, begun = batch.items.some(it => status(it));
+  const items = visibleItems();
+  const n = items.length, begun = items.some(it => status(it));
   const msg = h("span", { class: "msg", role: "status" });
   const id = h("input", { value: state.annotator, autocomplete: "off", "aria-label": "Annotator ID",
     oninput: e => { state.annotator = e.target.value.trim(); $("#annotator").value = state.annotator; msg.textContent = ""; save(); } });
@@ -477,7 +517,7 @@ function renderIntro() {
 }
 $("#help").addEventListener("click", () => {
   if (!state) return;
-  const item = batch.items[state.idx];
+  const item = visibleItems()[state.idx];
   if (item && state.intro_done) annFor(item).ms += Math.round(performance.now() - itemStart);
   state.intro_done = false; save(); render(); window.scrollTo(0, 0);
 });
@@ -491,11 +531,15 @@ function status(it) {
 }
 
 function itemGroups() {
-  const n = batch.items.length;
-  if (batch.items.some(it => it.group)) {
+  const items = visibleItems();
+  const n = items.length;
+  if (state && state.shuffleOrder) {
+    return [{ label: "All (shuffled)", start: 0, end: n }];
+  }
+  if (items.some(it => it.group)) {
     const groups = [];
     for (let i = 0; i < n; i++) {
-      const label = batch.items[i].group || "Other";
+      const label = items[i].group || "Other";
       const last = groups[groups.length - 1];
       if (last && last.label === label) last.end = i + 1;
       else groups.push({ label, start: i, end: i + 1 });
@@ -515,7 +559,8 @@ function groupIndexFor(idx, groups) {
 }
 
 function jumpBar() {
-  const n = batch.items.length;
+  const items = visibleItems();
+  const n = items.length;
   const groups = itemGroups();
   const curIdx = Math.min(state.idx, n - 1);
   const activeGroup = state.activeGroup != null ? Math.min(state.activeGroup, groups.length - 1) : groupIndexFor(curIdx, groups);
@@ -523,7 +568,7 @@ function jumpBar() {
 
   const tabs = h("div", { class: "groups", role: "tablist", "aria-label": "Question groups" },
     groups.map((gr, g) => {
-      const slice = batch.items.slice(gr.start, gr.end);
+      const slice = items.slice(gr.start, gr.end);
       const ratedCount = slice.filter(it => status(it) === "rated").length;
       return h("button", {
         role: "tab",
@@ -534,7 +579,7 @@ function jumpBar() {
     }));
 
   const buttons = h("nav", { class: "jump", "aria-label": "Items" },
-    batch.items.slice(gStart, gEnd).map((it, offset) => {
+    items.slice(gStart, gEnd).map((it, offset) => {
       const i = gStart + offset;
       const st = status(it);
       return h("button", { class: [st, i === state.idx ? "cur" : ""].join(" ").trim(),
@@ -547,16 +592,18 @@ function jumpBar() {
 }
 
 function goTo(i) {
-  const item = batch.items[state.idx];
+  const items = visibleItems();
+  const item = items[state.idx];
   if (item) annFor(item).ms += Math.round(performance.now() - itemStart);
-  state.idx = Math.max(0, Math.min(batch.items.length, i));
-  if (state.idx < batch.items.length) state.activeGroup = groupIndexFor(state.idx, itemGroups());
+  state.idx = Math.max(0, Math.min(items.length, i));
+  if (state.idx < items.length) state.activeGroup = groupIndexFor(state.idx, itemGroups());
   save(); render(); window.scrollTo(0, 0);
 }
 const go = d => goTo(state.idx + d);
 
 function renderDone() {
-  const n = batch.items.length, open = batch.items.map((it, i) => [it, i]).filter(([it]) => status(it) !== "rated");
+  const items = visibleItems();
+  const n = items.length, open = items.map((it, i) => [it, i]).filter(([it]) => status(it) !== "rated");
   $("#app").append(h("div", { class: "card center" },
     h("h2", {}, open.length ? `You rated ${n - open.length} of ${n} items.` : "All items are rated. Thank you!"),
     open.length ? h("p", {}, "Items without a rating: ", open.map(([, i]) =>
@@ -610,7 +657,7 @@ function onSelect() {
   const range = sel.getRangeAt(0);
   const box = (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest(".text");
   if (!box) return hidePop();
-  const side = box.dataset.side, view = box.dataset.view || "answer", item = batch.items[state.idx];
+  const side = box.dataset.side, view = box.dataset.view || "answer", item = visibleItems()[state.idx];
   const text = sideText(item, side, view).text;
   let s = offsetIn(box, range.startContainer, range.startOffset, false), e = offsetIn(box, range.endContainer, range.endOffset, true);
   while (s < e && /\s/.test(text[s])) s++;
@@ -643,7 +690,7 @@ function popComment(value, oninput, placeholder) {
     h("textarea", { placeholder, oninput: e => oninput(e.target.value) }, value));
 }
 function openSpanPop(id, el) {
-  const s = annFor(batch.items[state.idx]).spans.find(x => x.id === id);
+  const s = annFor(visibleItems()[state.idx]).spans.find(x => x.id === id);
   if (!s) return;
   pending = { remove: [id] };
   showPop(el.getBoundingClientRect(), [
@@ -656,7 +703,7 @@ function openSpanPop(id, el) {
     }, "Comment on this part (optional)")]);
 }
 function removeSpans(ids) {
-  const ann = annFor(batch.items[state.idx]);
+  const ann = annFor(visibleItems()[state.idx]);
   ann.spans = ann.spans.filter(x => !ids.includes(x.id));
   getSelection().removeAllRanges();
   save(); render();  // render() also closes the popup and drops the comment rows
@@ -671,7 +718,7 @@ function showPop(rect, kids) {
 function hidePop() { const pop = $("#pop"); if (pop) pop.hidden = true; pending = null; }
 function addSpan(tag) {
   if (!pending || pending.remove) return;
-  const item = batch.items[state.idx], ann = annFor(item);
+  const item = visibleItems()[state.idx], ann = annFor(item);
   const view = pending.view || "answer";
   const text = sideText(item, pending.side, view).text;
   const sp = { id: state.next_span++, side: pending.side, view, start: pending.start, end: pending.end, tag, text: text.slice(pending.start, pending.end), comment: (pending.comment || "").trim() };
@@ -698,7 +745,7 @@ document.addEventListener("keydown", e => {
 // ---------- export ----------
 function exportAll() {
   if (!batch) return;
-  const cur = batch.items[state.idx];
+  const cur = visibleItems()[state.idx];
   if (cur) { annFor(cur).ms += Math.round(performance.now() - itemStart); itemStart = performance.now(); save(); }
   const records = batch.items.filter(it => state.ann[it.pair_id]).map(it => {
     const a = state.ann[it.pair_id];
